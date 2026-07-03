@@ -91,6 +91,8 @@ canvas#gl{position:fixed;inset:0;z-index:0;display:block}
     <div id="btnRow">
       <button class="tb ui" id="bLabels">Labels</button>
       <button class="tb ui" id="bTrain">Train</button>
+      <button class="tb ui" id="bVoice">Voice</button>
+      <button class="tb ui" id="bSize">Rides ×1</button>
       <button class="tb ui" id="bMove" style="display:none">Move map</button>
       <button class="tb ui" id="bExit" style="display:none">Exit AR</button>
     </div>
@@ -102,10 +104,10 @@ canvas#gl{position:fixed;inset:0;z-index:0;display:block}
 <div id="splash">
   <div class="rose">✦ ✧ ✦</div>
   <h1>Efteling<span>Miniature · AR</span></h1>
-  <p class="sub">Place a living miniature of the whole park on your floor — then walk around it, crouch down beside Baron 1898, peer into the Fairytale Forest, and tap any ride to learn what it is. The steam train runs while you explore.</p>
+  <p class="sub">Place a living miniature of the whole park on your floor — then walk around it, crouch down beside Baron 1898, peer into the Fairytale Forest, and tap any ride to hear the audio guide tell you what it is. The steam train runs while you explore.</p>
   <button class="go ui" id="enterAR">Place in AR</button>
   <button class="go ui" id="enter3D">Explore in 3D</button>
-  <p class="fine" id="splashFine">AR needs Android Chrome (ARCore) over HTTPS. Everything is generated in code — no downloads, nothing uploaded. Ride positions are approximate.</p>
+  <p class="fine" id="splashFine">AR needs Android Chrome (ARCore) over HTTPS. Everything is generated in code — no downloads, nothing uploaded. Ride positions come from the official Efteling app data.</p>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -116,36 +118,59 @@ let toastT; function toast(m,ms=3800){const t=$('toast');t.textContent=m;t.style
   clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms);}
 function hint(m){const h=$('hint');if(!m){h.style.display='none';return;}h.textContent=m;h.style.display='block';}
 
-/* ============ PARK DATA (local metres: x=east, z=south, y=up) ============ */
-const LAT0=51.6462, LON0=5.0478, MPLAT=111132, MPLON=69090;
+/* ============ PARK DATA (local metres: x=east, z=south, y=up) ============
+   Coordinates from the official Efteling app POI feed (Efteling-Meta dump).
+   Danse Macabre uses the Spookslot site, Max & Moritz the Bob site (post-2018 builds). */
+const LAT0=51.6504, LON0=5.0498, MPLAT=111132, MPLON=69090;
 const XY=(lat,lon)=>({x:(lon-LON0)*MPLON, z:(LAT0-lat)*MPLAT});
 const POIS=[
- {n:'Symbolica',lat:51.6490,lon:5.0480,b:'symbolica',r:'Fantasierijk',d:'Palace of Fantasy — trackless dark ride through King Pardulfus’ palace.'},
- {n:'Baron 1898',lat:51.6428,lon:5.0507,b:'baron',r:'Ruigrijk',d:'Dive coaster: hang over the edge, then a 37.5 m free-fall into the mine.'},
- {n:'Python',lat:51.6448,lon:5.0527,b:'python',r:'Ruigrijk',d:'Double-loop, double-corkscrew steel classic, thundering since 1981.'},
- {n:'Joris en de Draak',lat:51.6417,lon:5.0510,b:'joris',r:'Ruigrijk',d:'Racing wooden coaster — Water versus Fire, may the best side win.'},
- {n:'De Vliegende Hollander',lat:51.6442,lon:5.0505,b:'hollander',r:'Ruigrijk',d:'Water coaster aboard the cursed ghost ship of Captain van der Decken.'},
- {n:'Vogel Rok',lat:51.6497,lon:5.0522,b:'vogelrok',r:'Reizenrijk',d:'Indoor coaster in near-total darkness, from the tales of 1001 Nights.'},
- {n:'Max & Moritz',lat:51.6435,lon:5.0460,b:'maxmoritz',r:'Anderrijk',d:'Duelling family powered coasters — twice the mischief.'},
- {n:'Droomvlucht',lat:51.6470,lon:5.0428,b:'droomvlucht',r:'Marerijk',d:'Suspended dark ride drifting through fairy forests and castle skies.'},
- {n:'Fata Morgana',lat:51.6448,lon:5.0440,b:'fata',r:'Anderrijk',d:'Boat dark ride through a forbidden city of 1001 Nights.'},
- {n:'Carnaval Festival',lat:51.6492,lon:5.0512,b:'carnaval',r:'Reizenrijk',d:'Jolly musical world tour with Jokie — impossible not to hum along.'},
- {n:'Villa Volta',lat:51.6493,lon:5.0458,b:'villa',r:'Marerijk',d:'Madhouse of Hugo van den Loonsche Duynen — the room turns. Or do you?'},
- {n:'Danse Macabre',lat:51.6455,lon:5.0465,b:'danse',r:'Anderrijk',d:'Haunted abbey where the orchestra plays and the whole floor dances (2024).'},
- {n:'Sprookjesbos',lat:51.6482,lon:5.0450,b:'sprookjes',r:'Marerijk',d:'The Fairytale Forest — 30+ scenes, the heart of Efteling since 1952.'},
- {n:'Pagode',lat:51.6468,lon:5.0520,b:'pagode',r:'Reizenrijk',d:'Rotating Thai temple lifting you 45 m for the full park panorama.'},
- {n:'Piraña',lat:51.6458,lon:5.0432,b:'pirana',r:'Anderrijk',d:'Whitewater rapids ride. You will get wet. Possibly very.'},
- {n:'Halve Maen',lat:51.6450,lon:5.0492,b:'halvemaen',r:'Ruigrijk',d:'Swinging pirate ship — a stomach-lifting classic.'},
- {n:'Gondoletta',lat:51.6462,lon:5.0488,b:'gondoletta',r:'Reizenrijk',d:'Twenty unhurried minutes drifting across the lake.'},
- {n:'Aquanura',lat:51.6478,lon:5.0478,b:'aquanura',r:'Fantasierijk',d:'Frog-conducted fountain show on the Vonderplas at dusk.'},
- {n:'Raveleijn',lat:51.6462,lon:5.0470,b:'raveleijn',r:'Marerijk',d:'Live show arena — five riders, ravens and a fire-breathing beast.'},
- {n:'Polles Keuken',lat:51.6483,lon:5.0463,b:'polles',r:'Fantasierijk',d:'Pancake palace of Pardoes — the pans fly in the open kitchen.'},
- {n:'Huis v.d. Vijf Zintuigen',lat:51.6505,lon:5.0495,b:'entrance',r:'Entrance',d:'The House of the Five Senses — the thatched gateway with five peaks.'},
+ {n:'Symbolica',lat:51.649918,lon:5.049548,b:'symbolica',r:'Fantasierijk',d:'Palace of Fantasy — trackless dark ride through King Pardulfus’ palace.',
+  v:'Trackless carriages wander freely through the king’s halls, and every ride can take a different route.'},
+ {n:'Baron 1898',lat:51.648270,lon:5.050988,b:'baron',r:'Ruigrijk',d:'Dive coaster: hang over the edge, then a 37.5 m free-fall into the mine.',
+  v:'The train holds you tilted over the edge of the shaft for three long seconds before the White Lady lets you drop.'},
+ {n:'Python',lat:51.647575,lon:5.053534,b:'python',r:'Ruigrijk',d:'Double-loop, double-corkscrew steel classic, thundering since 1981.',
+  v:'When it opened it was the largest steel coaster on the European mainland, and it is still the park’s green landmark.'},
+ {n:'Joris en de Draak',lat:51.646866,lon:5.052788,b:'joris',r:'Ruigrijk',d:'Racing wooden coaster — Water versus Fire, may the best side win.',
+  v:'Two wooden trains race side by side over the dunes, and the winning side gets bragging rights at the station.'},
+ {n:'De Vliegende Hollander',lat:51.647411,lon:5.052354,b:'hollander',r:'Ruigrijk',d:'Water coaster aboard the cursed ghost ship of Captain van der Decken.',
+  v:'A dark ride becomes a coaster becomes a splashdown, retelling the legend of the captain who defied the storm.'},
+ {n:'Vogel Rok',lat:51.652187,lon:5.052811,b:'vogelrok',r:'Reizenrijk',d:'Indoor coaster in near-total darkness, from the tales of 1001 Nights.',
+  v:'You fly on the back of the giant bird Rok through starfields and music, never quite sure where the next turn is.'},
+ {n:'Max & Moritz',lat:51.648029,lon:5.047972,b:'maxmoritz',r:'Anderrijk',d:'Duelling family powered coasters — twice the mischief.',
+  v:'Two prankster brothers, two powered coasters chasing each other through the village of grandmother Knopf.'},
+ {n:'Droomvlucht',lat:51.652660,lon:5.046748,b:'droomvlucht',r:'Marerijk',d:'Suspended dark ride drifting through fairy forests and castle skies.',
+  v:'Your gondola hangs from the ceiling and floats through six dream worlds full of fairies, trolls and floating castles.'},
+ {n:'Fata Morgana',lat:51.647053,lon:5.045715,b:'fata',r:'Anderrijk',d:'Boat dark ride through a forbidden city of 1001 Nights.',
+  v:'Boats drift past over a hundred animated figures, from the beggars at the gate to the sultan’s palace.'},
+ {n:'Carnaval Festival',lat:51.652302,lon:5.052267,b:'carnaval',r:'Reizenrijk',d:'Jolly musical world tour with Jokie — impossible not to hum along.',
+  v:'Jokie the clown guides you around the world in bright colours, and the tune will stay in your head for the rest of the day.'},
+ {n:'Villa Volta',lat:51.653255,lon:5.047484,b:'villa',r:'Marerijk',d:'Madhouse of Hugo van den Loonsche Duynen — the room turns. Or do you?',
+  v:'The world’s first madhouse illusion: the room spins around you while your bench barely moves, and your senses give up.'},
+ {n:'Danse Macabre',lat:51.648823,lon:5.048554,b:'danse',r:'Huyverwoud',d:'Haunted abbey where the orchestra plays and the whole floor dances (2024).',
+  v:'Inside the ruined abbey the entire floor rises, sinks and spins to a ghostly orchestra playing Saint-Saëns.'},
+ {n:'Sprookjesbos',lat:51.650550,lon:5.046450,b:'sprookjes',r:'Marerijk',d:'The Fairytale Forest — 30+ scenes, the heart of Efteling since 1952.',
+  v:'Anton Pieck’s original fairytale forest, where Sleeping Beauty, the talking mushrooms and Langnek still greet you.'},
+ {n:'Pagode',lat:51.650455,lon:5.050758,b:'pagode',r:'Reizenrijk',d:'Rotating Thai temple lifting you 45 m for the full park panorama.',
+  v:'The whole temple floor rises and slowly rotates, giving you the best view over every realm of the park.'},
+ {n:'Piraña',lat:51.647141,lon:5.049112,b:'pirana',r:'Anderrijk',d:'Whitewater rapids ride. You will get wet. Possibly very.',
+  v:'Round rafts tumble down the rapids past Aztec ruins. Who gets soaked is decided entirely by fate.'},
+ {n:'Halve Maen',lat:51.648640,lon:5.053090,b:'halvemaen',r:'Ruigrijk',d:'Swinging pirate ship — a stomach-lifting classic.',
+  v:'The Half Moon swings to almost weightless heights, and the back row is famously the bravest place to sit.'},
+ {n:'Gondoletta',lat:51.650581,lon:5.051335,b:'gondoletta',r:'Reizenrijk',d:'Twenty unhurried minutes drifting across the lake.',
+  v:'Little boats on an endless cable drift past herons and islands. The slowest, calmest ride in the park.'},
+ {n:'Aquanura',lat:51.648600,lon:5.046100,b:'aquanura',r:'Fantasierijk',d:'Frog-conducted fountain show on the Vonderplas at dusk.',
+  v:'Europe’s largest fountain show: two hundred fountains dance to music, conducted by four bronze frogs.'},
+ {n:'Raveleijn',lat:51.652882,lon:5.046788,b:'raveleijn',r:'Marerijk',d:'Live show arena — five riders, ravens and a fire-breathing beast.',
+  v:'Five children ride into the arena, ravens turn them into heroes, and the show ends in fire and water.'},
+ {n:'Polles Keuken',lat:51.650311,lon:5.049004,b:'polles',r:'Fantasierijk',d:'Pancake palace of Pardoes — the pans fly in the open kitchen.',
+  v:'A pancake restaurant where the kitchen is the show: pans fly along the ceiling from the magical open kitchen.'},
+ {n:'Huis v.d. Vijf Zintuigen',lat:51.653900,lon:5.050300,b:'entrance',r:'Entrance',d:'The House of the Five Senses — the thatched gateway with five peaks.',
+  v:'The largest thatched roof construction in the world, its five peaks standing for the five senses.'},
 ];
 POIS.forEach(p=>Object.assign(p,XY(p.lat,p.lon)));
-const PW=780, PH=1080;                 // plinth footprint in park metres
-const LAKE1={x:80,z:10,rx:62,rz:95};   // Gondoletta lake
-const LAKE2={x:0,z:-190,rx:58,rz:42};  // Vonderplas (Aquanura)
+const PW=700, PH=880;                        // plinth footprint in park metres
+const LAKE1={x:138,z:78,rx:85,rz:100};       // Siervijver (Gondoletta)
+const LAKE2={x:-268,z:212,rx:78,rz:72};      // Vonderplas (Aquanura)
 
 /* ============ THREE BASICS ============ */
 const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});
@@ -336,41 +361,93 @@ scene.userData.parkExtras=parkInner;
 
 // plinth + painted map
 function paintMap(){
-  const W=1024,H=1418,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  const px=v=>(v+PW/2)/PW*W, pz=v=>(v+PH/2)/PH*H;
-  x.fillStyle='#E6D6AC';x.fillRect(0,0,W,H);
-  // realm washes
-  const wash=(cx,cz,r,col)=>{const g2=x.createRadialGradient(px(cx),pz(cz),0,px(cx),pz(cz),r);
+  const W=1024,H=Math.round(1024*PH/PW),c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const px=v=>(v+PW/2)/PW*W, pz=v=>(v+PH/2)/PH*H, sx=W/PW;
+  const P=(pt)=>[px(pt[0]),pz(pt[1])];
+  x.fillStyle='#E7D7AD';x.fillRect(0,0,W,H);
+  // realm washes (true positions: Marerijk NW, Reizenrijk NE, Ruigrijk SE, Anderrijk SW)
+  const wash=(cx,cz,r,col)=>{const g2=x.createRadialGradient(px(cx),pz(cz),0,px(cx),pz(cz),r*sx);
     g2.addColorStop(0,col);g2.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g2;x.fillRect(0,0,W,H);};
-  wash(-190,-120,340,'rgba(110,90,147,.16)');  // Marerijk
-  wash(220,-140,340,'rgba(62,110,158,.14)');   // Reizenrijk
-  wash(160,420,380,'rgba(200,80,47,.13)');     // Ruigrijk
-  wash(-190,260,340,'rgba(63,127,122,.15)');   // Anderrijk
-  // grain
+  wash(-150,-220,300,'rgba(110,90,147,.18)');   // Marerijk
+  wash(230,-160,290,'rgba(62,110,158,.16)');    // Reizenrijk
+  wash(250,250,310,'rgba(200,80,47,.15)');      // Ruigrijk
+  wash(-170,300,290,'rgba(63,127,122,.17)');    // Anderrijk
+  wash(-10,50,150,'rgba(201,162,39,.16)');      // Fantasierijk
+  wash(-86,177,110,'rgba(52,66,60,.22)');       // Huyverwoud
+  // parchment grain
   x.globalAlpha=.05;x.fillStyle='#6B4A2B';
-  for(let i=0;i<900;i++)x.fillRect(Math.random()*W,Math.random()*H,2,2);
+  for(let i=0;i<1100;i++)x.fillRect(Math.random()*W,Math.random()*H,2,2);
+  x.globalAlpha=1;
+  // forest stipple (Sprookjesbos + park edges)
+  x.globalAlpha=.16;x.fillStyle='#2C4A34';
+  const blob=(bx,bz)=>{x.beginPath();x.arc(px(bx),pz(bz),(5+Math.random()*6)*sx,0,7);x.fill();};
+  for(let i=0;i<120;i++)blob(-316+Math.random()*184,-155+Math.random()*260);
+  for(let i=0;i<160;i++){const a=Math.random()*7;
+    blob(Math.cos(a)*(PW*0.44+Math.random()*20),Math.sin(a)*(PH*0.44+Math.random()*20));}
   x.globalAlpha=1;
   // lakes
-  x.fillStyle='#4E7F8E';
-  [[LAKE1,0],[LAKE2,0]].forEach(([L])=>{x.beginPath();
-    x.ellipse(px(L.x),pz(L.z),L.rx/PW*W,L.rz/PH*H,0,0,7);x.fill();});
-  // promenade + ring paths
-  x.strokeStyle='#C8B285';x.lineCap='round';
-  x.lineWidth=26;x.beginPath();x.moveTo(px(118),pz(-500));x.quadraticCurveTo(px(60),pz(-330),px(0),pz(-190));x.stroke();
-  x.lineWidth=16;x.beginPath();x.ellipse(px(0),pz(60),300/PW*W,380/PH*H,0,0,7);x.stroke();
-  // railway (dotted)
-  x.setLineDash([10,12]);x.strokeStyle='#6B4A2B';x.lineWidth=5;
-  x.beginPath();x.ellipse(px(0),pz(0),330/PW*W,470/PH*H,0,0,7);x.stroke();x.setLineDash([]);
-  // border + title + rose
+  const lake=L=>{x.fillStyle='#4E7F8E';x.beginPath();
+    x.ellipse(px(L.x),pz(L.z),L.rx*sx,L.rz*sx,0,0,7);x.fill();
+    x.strokeStyle='#33606E';x.lineWidth=3;x.stroke();
+    x.strokeStyle='rgba(230,240,240,.45)';x.lineWidth=1.5;
+    for(const f of[.5,.72]){x.beginPath();x.ellipse(px(L.x),pz(L.z),L.rx*f*sx,L.rz*f*sx,0,.6,2.4);x.stroke();}};
+  lake(LAKE1);lake(LAKE2);
+  // path network (casing then fill), traced from the real layout
+  const path=(pts,w,close)=>{for(const[col,lw]of[['#8A6B3A',w+7],['#D7BF8C',w]]){
+    x.strokeStyle=col;x.lineWidth=lw;x.lineJoin=x.lineCap='round';x.beginPath();
+    x.moveTo(...P(pts[0]));for(let i=1;i<pts.length;i++)x.lineTo(...P(pts[i]));
+    if(close)x.closePath();x.stroke();}};
+  const ell=(cx,cz,rx,rz,w)=>{for(const[col,lw]of[['#8A6B3A',w+7],['#D7BF8C',w]]){
+    x.strokeStyle=col;x.lineWidth=lw;x.beginPath();x.ellipse(px(cx),pz(cz),rx*sx,rz*sx,0,0,7);x.stroke();}};
+  ell(-215,-25,95,125,15);            // Sprookjesbos loop
+  ell(138,78,122,142,15);             // Siervijver ring
+  ell(30,240,272,142,16);             // Anderrijk–Ruigrijk grand loop
+  path([[35,-380],[22,-300],[10,-170],[-4,-40],[-10,55]],26);   // Pardoes Promenade
+  path([[30,-330],[120,-262],[168,-192]],14);                    // spur to Carnaval plein
+  path([[12,-180],[-70,-152],[-120,-120]],13);                   // spur into Sprookjesbos
+  path([[-8,55],[40,72]],14); path([[-12,62],[-45,118]],14);     // plaza connectors
+  path([[168,-192],[186,-120],[170,-60]],12);                    // Reizenrijk link to lake ring
+  // Anton Pieck Plein
+  x.fillStyle='#D7BF8C';x.strokeStyle='#8A6B3A';x.lineWidth=4;
+  x.fillRect(px(5)-24*sx,pz(-297)-22*sx,48*sx,44*sx);
+  x.strokeRect(px(5)-24*sx,pz(-297)-22*sx,48*sx,44*sx);
+  // steam railway (dashed) + stations
+  const rail=[[-164,-213],[-278,-128],[-318,40],[-322,150],[-298,300],[-158,392],[60,408],
+              [232,368],[312,290],[330,120],[318,-62],[298,-212],[168,-330],[35,-372],[-82,-330]];
+  x.setLineDash([12,10]);x.strokeStyle='#5A431A';x.lineWidth=5;x.beginPath();
+  x.moveTo(...P(rail[0]));for(let i=1;i<rail.length;i++)x.lineTo(...P(rail[i]));
+  x.closePath();x.stroke();x.setLineDash([]);
+  const stn=(sx2,sz)=>{x.fillStyle='#5A431A';
+    x.fillRect(px(sx2)-7,pz(sz)-7,14,14);x.fillStyle='#E7D7AD';
+    x.fillRect(px(sx2)-4,pz(sz)-4,8,8);};
+  stn(-164,-213);stn(312,290);
+  // realm names
+  const realm=(t,rx2,rz2,rot,col)=>{x.save();x.translate(px(rx2),pz(rz2));x.rotate(rot);
+    x.fillStyle=col;x.font='500 44px Grenze Gotisch, serif';x.textAlign='center';
+    x.globalAlpha=.55;x.fillText(t,0,0);x.globalAlpha=1;x.restore();};
+  realm('MARERIJK',-160,-238,-0.12,'#4A3A63');
+  realm('REIZENRIJK',232,-118,0.10,'#2C5177');
+  realm('RUIGRIJK',252,282,0.08,'#7E3A24');
+  realm('ANDERRIJK',-168,322,-0.08,'#2E5B57');
+  x.font='500 30px Grenze Gotisch, serif';x.fillStyle='#8A6B1F';x.globalAlpha=.7;x.textAlign='center';
+  x.fillText('FANTASIERIJK',px(-8),pz(105));x.globalAlpha=1;
+  // border, rose, scale bar, cartouche
   x.strokeStyle='#8A6B1F';x.lineWidth=8;x.strokeRect(14,14,W-28,H-28);
   x.lineWidth=2;x.strokeRect(28,28,W-56,H-56);
-  x.fillStyle='#5A431A';x.font='700 64px Grenze Gotisch, serif';x.textAlign='center';
-  x.fillText('E F T E L I N G',W/2,H-58);
-  x.save();x.translate(110,120);x.strokeStyle='#8A6B1F';x.lineWidth=3;
-  x.beginPath();x.arc(0,0,44,0,7);x.stroke();
-  x.beginPath();x.moveTo(0,-40);x.lineTo(10,0);x.lineTo(0,40);x.lineTo(-10,0);x.closePath();
+  x.save();x.translate(W-96,120);x.strokeStyle='#8A6B1F';x.lineWidth=3;
+  x.beginPath();x.arc(0,0,42,0,7);x.stroke();
+  x.beginPath();x.moveTo(0,-38);x.lineTo(9,0);x.lineTo(0,38);x.lineTo(-9,0);x.closePath();
   x.fillStyle='#8A6B1F';x.fill();
-  x.font='700 26px Barlow Semi Condensed';x.fillText('N',0,-54);x.restore();
+  x.font='700 26px Barlow Semi Condensed';x.textAlign='center';x.fillText('N',0,-52);x.restore();
+  x.strokeStyle='#5A431A';x.lineWidth=4;
+  x.beginPath();x.moveTo(50,H-56);x.lineTo(50+100*sx,H-56);x.stroke();
+  x.beginPath();x.moveTo(50,H-63);x.lineTo(50,H-49);x.moveTo(50+100*sx,H-63);x.lineTo(50+100*sx,H-49);x.stroke();
+  x.fillStyle='#5A431A';x.font='600 20px Barlow Semi Condensed';x.textAlign='left';
+  x.fillText('100 m',56,H-66);
+  x.fillStyle='#5A431A';x.font='700 62px Grenze Gotisch, serif';x.textAlign='center';
+  x.fillText('E F T E L I N G',W/2,H-78);
+  x.font='500 24px Grenze Gotisch, serif';x.globalAlpha=.8;
+  x.fillText('· Wereld vol Wonderen ·',W/2,H-46);x.globalAlpha=1;
   const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4;
   return tex;
 }
@@ -395,21 +472,24 @@ POIS.forEach(p=>{
   parkInner.add(g); pickables.push(g);
   const bb=new THREE.Box3().setFromObject(g);
   const lab=makeLabel(p.n); lab.position.set(p.x,bb.max.y+12,p.z); lab.visible=false;
-  parkInner.add(lab); labels.push(lab); p.label=lab; p.topY=bb.max.y;
+  parkInner.add(lab); labels.push(lab); p.label=lab; p.topY=bb.max.y; p.grp=g;
 });
 
 // trees (instanced)
 (function trees(){
   let seed=7; const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const inLake=(x,z,L)=>((x-L.x)/L.rx)**2+((z-L.z)/L.rz)**2<1.45;
+  const nearPOI=(x,z,r)=>POIS.some(p=>(p.x-x)**2+(p.z-z)**2<r*r);
   const pts=[];
-  while(pts.length<170){
-    const x=(rnd()-0.5)*(PW-60), z=(rnd()-0.5)*(PH-60);
-    const inLake=L=>((x-L.x)/L.rx)**2+((z-L.z)/L.rz)**2<1.5;
-    if(inLake(LAKE1)||inLake(LAKE2))continue;
-    if(Math.abs(x)<28&&z<-160&&z>-510)continue;                    // promenade
-    if(POIS.some(p=>(p.x-x)**2+(p.z-z)**2<38**2))continue;
-    pts.push([x,z,0.7+rnd()*0.8]);
-  }
+  const tryAdd=(x,z,rPOI)=>{
+    if(inLake(x,z,LAKE1)||inLake(x,z,LAKE2))return;
+    if(Math.abs(x-15)<32&&z<75&&z>-405)return;              // promenade
+    if(nearPOI(x,z,rPOI))return;
+    pts.push([x,z,0.65+rnd()*0.75]);
+  };
+  while(pts.length<150)tryAdd((rnd()-0.5)*(PW-56),(rnd()-0.5)*(PH-56),58);
+  const nWoods=pts.length;
+  while(pts.length<nWoods+45)tryAdd(-316+rnd()*184,-155+rnd()*260,44);  // Sprookjesbos thicket
   const crown=new THREE.InstancedMesh(G.cone(7,20,6),MAT.leaf,pts.length);
   const crown2=new THREE.InstancedMesh(G.sph(6,7),MAT.leaf2,pts.length);
   const trunk=new THREE.InstancedMesh(G.cyl(1.1,1.4,6,5),MAT.trunk,pts.length);
@@ -427,7 +507,8 @@ POIS.forEach(p=>{
 
 // steam train
 const trainCurve=new THREE.CatmullRomCurve3(
- [[0,-460],[240,-380],[315,-150],[325,150],[240,420],[0,465],[-250,420],[-322,150],[-315,-150],[-235,-380]]
+ [[-164,-213],[-278,-128],[-318,40],[-322,150],[-298,300],[-158,392],[60,408],
+  [232,368],[312,290],[330,120],[318,-62],[298,-212],[168,-330],[35,-372],[-82,-330]]
  .map(([x,z])=>new THREE.Vector3(x,1.2,z)),true);
 const train=new THREE.Group(); parkInner.add(train);
 const loco=new THREE.Group();
@@ -451,7 +532,8 @@ anims.push(t=>{
 // selection ring
 const selRing=mesh(new THREE.TorusGeometry(24,1.2,6,28),M(0xC9A227,{emissive:0x715a10}),0,1,0);
 selRing.rotation.x=Math.PI/2; selRing.visible=false; parkInner.add(selRing);
-anims.push(t=>{if(selRing.visible){const s=1+Math.sin(t*3)*0.06;selRing.scale.set(s,s,1);}});
+let rideScaleCur=1;
+anims.push(t=>{if(selRing.visible){const s=(1+Math.sin(t*3)*0.06)*rideScaleCur;selRing.scale.set(s,s,1);}});
 
 /* ============ MODES / PLACEMENT ============ */
 const BASE_SCALE=1.15/PH;                    // model ≈1.15 m long by default
@@ -514,14 +596,34 @@ function pickFromRay(){
   let o=hits[0].object; while(o&&!o.userData.poi)o=o.parent;
   if(o)selectPOI(o.userData.poi);
 }
+/* ---- audio guide (Web Speech API, on-device) ---- */
+let voiceOn=true, enVoice=null;
+function pickVoice(){
+  if(!('speechSynthesis' in window))return;
+  const vs=speechSynthesis.getVoices();
+  enVoice=vs.find(v=>/en[-_]GB/i.test(v.lang)&&/google/i.test(v.name))
+        ||vs.find(v=>/en[-_]GB/i.test(v.lang))
+        ||vs.find(v=>/^en/i.test(v.lang))||null;
+}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+function speak(p){
+  if(!voiceOn||!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(`${p.n}. ${p.d.replace(/[—·]/g,',')} ${p.v||''}`);
+  u.lang='en-GB'; if(enVoice)u.voice=enVoice;
+  u.rate=0.98; u.pitch=1.0;
+  speechSynthesis.speak(u);
+}
 function selectPOI(p){
-  $('cRealm').textContent=p.r; $('cName').textContent=p.n; $('cDesc').textContent=p.d;
+  $('cRealm').textContent=p.r; $('cName').textContent=p.n; $('cDesc').textContent=p.d+' '+(p.v||'');
   $('card').style.display='block';
   selRing.visible=true; selRing.position.set(p.x,1,p.z);
   labels.forEach(l=>{if(!labelsOn)l.visible=false;});
   p.label.visible=true;
+  speak(p);
 }
 function closeCard(){ $('card').style.display='none'; selRing.visible=false;
+  if('speechSynthesis' in window)speechSynthesis.cancel();
   if(!labelsOn)labels.forEach(l=>l.visible=false); }
 $('cClose').onclick=closeCard;
 
@@ -586,6 +688,32 @@ $('bLabels').onclick=e=>{labelsOn=!labelsOn;e.target.classList.toggle('on',label
   labels.forEach(l=>l.visible=labelsOn);};
 $('bTrain').classList.add('on');
 $('bTrain').onclick=e=>{trainOn=!trainOn;e.target.classList.toggle('on',trainOn);};
+$('bVoice').classList.add('on');
+$('bVoice').onclick=e=>{voiceOn=!voiceOn;e.target.classList.toggle('on',voiceOn);
+  if(!voiceOn&&'speechSynthesis' in window)speechSynthesis.cancel();};
+
+/* ---- ride prominence: exaggerate ride models like a stylised park map ---- */
+const SIZE_STEPS=[1,1.7,2.5];
+let sizeIdx=0;
+function setRideScale(s){
+  rideScaleCur=s;
+  POIS.forEach(p=>{
+    p.grp.scale.setScalar(s);
+    p.label.position.y=p.topY*s+12*Math.max(1,s*0.7);
+  });
+}
+$('bSize').onclick=e=>{
+  sizeIdx=(sizeIdx+1)%SIZE_STEPS.length;
+  setRideScale(SIZE_STEPS[sizeIdx]);
+  e.target.textContent='Rides ×'+SIZE_STEPS[sizeIdx];
+  e.target.classList.toggle('on',sizeIdx>0);
+};
+// stylised-park-map default: rides drawn oversized
+sizeIdx=2; setRideScale(2.5);
+$('bSize').textContent='Rides ×2.5'; $('bSize').classList.add('on');
+// repaint the plinth once the display font is available
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{
+  const t=paintMap(); mapPlane.material.map=t; mapPlane.material.needsUpdate=true;});
 
 /* ============ LOOP ============ */
 const clock=new THREE.Clock();
